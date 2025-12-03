@@ -84,8 +84,8 @@
 
             useEffect(() => {
                 Promise.all([
-                    fetch('http://localhost:3005/v3/short-url/code?id=fn:0:mI0Ei-Ioq6VN3sMYrUk5c&fileName=odm_well_er_nodes.json').then(r => r.json()),
-                    fetch('http://localhost:3005/v3/short-url/code?id=fn:0:mI0Ei-Ioq6VN3sMYrUk5c&fileName=odm_well_er_edges.json').then(r => r.json())
+                    fetch('http://localhost:3005/v3/short-url/code?id=fn:0:mI0Ei-Ioq6VN3sMYrUk5c&fileName=er_nodes.json').then(r => r.json()),
+                    fetch('http://localhost:3005/v3/short-url/code?id=fn:0:mI0Ei-Ioq6VN3sMYrUk5c&fileName=er_edges.json').then(r => r.json())
                 ]).then(([nodesData, edgesData]) => {
                     const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(nodesData, edgesData);
                     setNodes(layoutedNodes);
