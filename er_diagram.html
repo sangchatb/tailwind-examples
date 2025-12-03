@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ODM_WELL Entity Relationship Diagram</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/reactflow@11.10.1/dist/umd/index.min.js"></script>
+    <script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reactflow@11.10.1/dist/style.css">
+    <style>
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .react-flow__node { cursor: grab; }
+        .react-flow__node:active { cursor: grabbing; }
+        .react-flow__edge-text { font-size: 10px; font-weight: 600; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root" style="width: 100vw; height: 100vh;"></div>
+    <script>
+        const { useState, useEffect } = React;
+        const { ReactFlow, Background, Controls, MiniMap, Handle, Position, useNodesState, useEdgesState } = window.ReactFlow;
+
+        function TableNode({ data }) {
+            return React.createElement('div', { className: "bg-white border-2 border-blue-500 rounded-lg shadow-lg min-w-[200px]" },
+                React.createElement(Handle, { type: "target", position: Position.Top }),
+                React.createElement(Handle, { type: "source", position: Position.Bottom }),
+                React.createElement(Handle, { type: "target", position: Position.Left }),
+                React.createElement(Handle, { type: "source", position: Position.Right }),
+                React.createElement('div', { className: "bg-blue-500 text-white px-3 py-2 rounded-t-md font-bold text-xs" },
+                    '📊 ' + data.label
+                ),
+                React.createElement('div', { className: "p-2 max-h-[150px] overflow-y-auto" },
+                    data.columns.map((col, idx) =>
+                        React.createElement('div', { key: idx, className: "flex items-center gap-1 py-0.5 px-1 text-[10px] border-b border-gray-100" },
+                            col.column_key === 'PRI' && React.createElement('span', { className: "text-yellow-500 text-xs" }, '🔑'),
+                            React.createElement('span', { className: "font-mono font-semibold text-gray-700" }, col.column_name)
+                        )
+                    )
+                ),
+                React.createElement('div', { className: "bg-gray-50 px-2 py-1 rounded-b-md text-[9px] text-gray-600" },
+                    data.columns.length + ' fields'
+                )
+            );
+        }
+
+        const nodeTypes = { tableNode: TableNode };
+
+        const getLayoutedElements = (nodes, edges, direction = 'TB') => {
+            const dagreGraph = new dagre.graphlib.Graph();
+            dagreGraph.setDefaultEdgeLabel(() => ({}));
+            dagreGraph.setGraph({ rankdir: direction, nodesep: 80, ranksep: 120 });
+
+            nodes.forEach((node) => {
+                dagreGraph.setNode(node.id, { width: 220, height: 180 });
+            });
+
+            edges.forEach((edge) => {
+                dagreGraph.setEdge(edge.source, edge.target);
+            });
+
+            dagre.layout(dagreGraph);
+
+            const layoutedNodes = nodes.map((node) => {
+                const nodeWithPosition = dagreGraph.node(node.id);
+                return {
+                    ...node,
+                    position: {
+                        x: nodeWithPosition.x - 110,
+                        y: nodeWithPosition.y - 90,
+                    },
+                };
+            });
+
+            return { nodes: layoutedNodes, edges };
+        };
+
+        function App() {
+            const [loading, setLoading] = useState(true);
+            const [nodes, setNodes, onNodesChange] = useNodesState([]);
+            const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+
+            useEffect(() => {
+                Promise.all([
+                    fetch('http://localhost:3005/v3/short-url/code?id=fn:0:mI0Ei-Ioq6VN3sMYrUk5c&fileName=odm_well_er_nodes.json').then(r => r.json()),
+                    fetch('http://localhost:3005/v3/short-url/code?id=fn:0:mI0Ei-Ioq6VN3sMYrUk5c&fileName=odm_well_er_edges.json').then(r => r.json())
+                ]).then(([nodesData, edgesData]) => {
+                    const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(nodesData, edgesData);
+                    setNodes(layoutedNodes);
+                    setEdges(layoutedEdges);
+                    setLoading(false);
+                });
+            }, []);
+
+            if (loading) {
+                return React.createElement('div', { className: "w-full h-full flex items-center justify-center bg-gray-50" },
+                    React.createElement('div', { className: "text-center" },
+                        React.createElement('div', { className: "text-xl text-gray-600 mb-2" }, 'Loading ODM_WELL Entity Graph...'),
+                        React.createElement('div', { className: "text-sm text-gray-500" }, '20 Entities • 17 Relationships')
+                    )
+                );
+            }
+
+            return React.createElement('div', { className: "w-full h-full flex flex-col" },
+                React.createElement('div', { className: "bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 shadow-lg" },
+                    React.createElement('h1', { className: "text-2xl font-bold" }, '🗺️ ODM_WELL Entity Relationship Diagram'),
+                    React.createElement('p', { className: "text-sm text-blue-100 mt-1" }, 
+                        nodes.length + ' Entities • ' + edges.length + ' Relationships • Auto-Layout with Dagre'
+                    )
+                ),
+                React.createElement('div', { className: "flex-1" },
+                    React.createElement(ReactFlow, {
+                        nodes: nodes,
+                        edges: edges,
+                        onNodesChange: onNodesChange,
+                        onEdgesChange: onEdgesChange,
+                        nodeTypes: nodeTypes,
+                        fitView: true,
+                        minZoom: 0.1,
+                        maxZoom: 2
+                    },
+                        React.createElement(Background, { color: "#e5e7eb", gap: 16 }),
+                        React.createElement(Controls),
+                        React.createElement(MiniMap, { 
+                            nodeColor: () => '#3b82f6',
+                            maskColor: "rgba(0, 0, 0, 0.1)",
+                            style: { height: 150 }
+                        })
+                    )
+                )
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
